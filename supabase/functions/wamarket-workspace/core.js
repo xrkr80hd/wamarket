@@ -230,9 +230,14 @@ export function createWorkspaceHandler(env, fetcher = fetch) {
             video: "wamarket-videos",
             image: "wamarket-images",
             audio: "wamarket-audio",
-          }[category];
+          }[category] ||
+            (/^(application\/(pdf|msword|rtf|zip|postscript|vnd\.(ms-|openxmlformats-officedocument\.)[a-z.-]+)|text\/(csv|plain))$/.test(
+              String(b.type || ""),
+            )
+              ? "wamarket-documents"
+              : "");
         if (!bucket)
-          return send(400, { error: "Choose a video, image, or audio file." });
+          return send(400, { error: "Choose a photo, video, audio file or document." });
         const id = crypto.randomUUID(),
           name = String(b.name || "media")
             .replace(/[^a-zA-Z0-9._-]/g, "_")
@@ -436,9 +441,12 @@ export function createWorkspaceHandler(env, fetcher = fetch) {
           });
       } else if (r.storage) {
         if (
-          !["wamarket-videos", "wamarket-images", "wamarket-audio"].includes(
-            r.storage.bucket,
-          ) ||
+          ![
+            "wamarket-videos",
+            "wamarket-images",
+            "wamarket-audio",
+            "wamarket-documents",
+          ].includes(r.storage.bucket) ||
           typeof r.storage.path !== "string"
         )
           return send(400, { error: "Invalid media storage reference." });

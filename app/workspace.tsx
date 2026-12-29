@@ -5,7 +5,6 @@ import QuickNote from "./quick-note";
 import NotificationCenter from "./notification-center";
 import { openTextNote } from "../lib/text-notes";
 import { sectionGuide, toolbarGuide } from "../lib/site-guide";
-import { brandStyle, folderBrand } from "../lib/location-branding";
 import QuickIdeas, { QuickIdeasNotice } from "./quick-ideas";
 import { openQuickIdea, unreadIdeas } from "../lib/quick-ideas";
 import DayPlanner from "./day-planner";
@@ -16,6 +15,7 @@ import { useState, useEffect, useRef } from "react";
 import { quoteForDay, chicagoDate } from "../lib/daily-quotes";
 import ProfilePhotoUploader from "./profile-photo-uploader";
 import CampaignTodos from "./campaign-todos";
+import SharedCampaignBoard from "./shared-campaign-board";
 import HeroArtwork from "./hero-artwork";
 import { withCampaignTasks } from "../lib/campaign-tasks";
 import { dashboardDate } from "../lib/hero-season";
@@ -25,7 +25,7 @@ import Brainstorming from "./brainstorming";
 import PhoneBook from "./phone-book";
 import Messenger from "./messenger-inbox";
 import CopyNotes from "./copy-notes";
-import Library from "./library";
+import Library, { LibraryTiles } from "./library";
 import UniversalSelection from "./universal-selection";
 import ArchiveRoom from "./archive-room";
 import { ProfileAvatar } from "./local-accounts";
@@ -36,7 +36,7 @@ import { Operations, DailyQuote } from "./operations";
 import { PlanningCalendar, TaskBoard, Reports } from "./planning";
 import { people, user, setUser, getState } from "../lib/preview-store";
 import PageEditor, { BrandImage } from "./theme-workbench";
-import { appearanceVariables } from "../lib/appearance";
+import { appearance, appearanceVariables, luminance } from "../lib/appearance";
 import MediaDetails from "./media-details";
 import AssetFolder from "./asset-folder";
 import { mediaCategory } from "../lib/media";
@@ -93,17 +93,13 @@ const stages = [
 ];
 const nav = [
   ["Overview", LayoutDashboard],
-  ["Quick Ideas", Lightbulb],
   ["Campaigns", FolderOpen],
   ["Content Calendar", CalendarDays],
-  ["Video production", Image],
-  ["Shot lists", Image],
-  ["Media Vault", Image],
   ["Tasks", CheckCheck],
+  ["Quick Ideas", Lightbulb],
+  ["Media Vault", Image],
   ["Video review", CheckCheck],
-  ["Review Queue", CheckCheck],
   ["Social planner", CalendarDays],
-  ["Ideas library", Lightbulb],
   ["Dealerships", Building2],
   ["Past Events", Archive],
   ["Templates", Image],
@@ -132,7 +128,8 @@ const newRecord = (kind: string) => ({
   channels: [],
 });
 export default function Workspace() {
-  const [storePage, setStorePage] = useState(0);
+  const [taskPeek,setTaskPeek]=useState(false);
+  useEffect(()=>{if(!taskPeek)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setTaskPeek(false)};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close)},[taskPeek]);
   const pageRef = useRef("Overview");
   const [collapsed, setCollapsed] = useState(false),
     [reviewId, setReviewId] = useState("");
@@ -191,6 +188,7 @@ export default function Workspace() {
     [chatUnread, setChatUnread] = useState(0),
     [chatToast, setChatToast] = useState<any>(null);
   const [notificationFolder, setNotificationFolder] = useState("");
+  const [assetsVisit, setAssetsVisit] = useState(0);
   const [notificationConversation, setNotificationConversation] = useState("");
   const [mediaType, setMediaType] = useState("All");
   const [mediaDetail, setMediaDetail] = useState<any>(null);
@@ -360,7 +358,14 @@ export default function Workspace() {
   useEffect(() => {
     if (!edit) setDraftMedia([]);
   }, [edit]);
-  function go(p: string) {
+  function go(p: string, assetFolder = "") {
+    if (p === "Dealerships") p = "Media Vault";
+    setNotificationFolder(assetFolder);
+    // Choosing Assets again always returns to the list of locations.
+    if (p === "Media Vault") setAssetsVisit((n) => n + 1);
+    if (["Review Queue", "Video production"].includes(p)) p = "Video review";
+    if (["Ideas library","Brainstorming"].includes(p)) p = "Quick Ideas";
+    setTaskPeek(false);
     if (p === "Messenger") setChatOpen(false);
     setView(p === "Media Vault" ? "Grid" : "Cards");
     setPage(p);
@@ -611,7 +616,10 @@ export default function Workspace() {
         className={mobile ? "sidebar show" : "sidebar"}
       >
         <div className="brand brand-logo-only">
-          <BrandImage id={prefs.logo} />
+          <BrandImage
+            id={prefs.logo}
+            onDark={luminance(appearance(prefs).sidebarBg) < 0.18}
+          />
         </div>
         <nav className="workspace-navigation">
           <div className="nav-group-label">Workspace</div>
@@ -620,18 +628,15 @@ export default function Workspace() {
               [
                 "Overview",
                 "Quick Ideas",
-                "Media Vault",
                 "Campaigns",
                 "Content Calendar",
-                "Video review",
                 "Tasks",
-                "Messenger",
-                "My Workspace",
+                "Media Vault",
               ].includes(n),
             )
             .map(([n, I]) => (
               <button
-                className={page === n ? "selected" : ""}
+                className={page === n || (n === "Content Calendar" && page === "Social planner") ? "selected" : ""}
                 onClick={() => go(n)}
                 title={sectionGuide[n]?.summary || n}
                 data-help={sectionGuide[n]?.summary}
@@ -646,7 +651,7 @@ export default function Workspace() {
                       : n === "Content Calendar"
                         ? "Calendar"
                         : n === "Quick Ideas"
-                          ? "Brainstorm"
+                          ? "Ideas Library / Brainstorm"
                           : n}
                 </span>
                 {n === "Quick Ideas" && unreadIdeas().length > 0 && (
@@ -657,46 +662,20 @@ export default function Workspace() {
                 )}
               </button>
             ))}
-          <details className="nav-group" key="Create">
-            <summary>Planning</summary>
-            {nav
-              .filter(([n]) =>
-                ["Shot lists", "Social planner"].includes(n),
-              )
-              .map(([n, I]) => (
-                <button
-                  className={page === n ? "selected" : ""}
-                  onClick={() => go(n)}
-                  title={sectionGuide[n]?.summary || n}
-                  data-help={sectionGuide[n]?.summary}
-                  key={n}
-                >
-                  <I size={16} />
-                  <span>
-                    {n === "Media Vault"
-                      ? "Assets"
-                      : n === "Overview"
-                        ? "Home"
-                        : n === "Content Calendar"
-                          ? "Calendar"
-                          : n === "Video production"
-                            ? "Production"
-                            : n}
-                  </span>
-                  {n === "Quick Ideas" && unreadIdeas().length > 0 && (
-                    <span className="count">{unreadIdeas().length}</span>
-                  )}
-                  {n === "Review Queue" && review.length > 0 && (
-                    <span className="count">{review.length}</span>
-                  )}
-                </button>
-              ))}
+          <details className="nav-group production-nav" key="Production" open>
+            <summary>Production</summary>
+            <button className={page === "Video review" ? "selected" : ""} onClick={() => go("Video review")} title="Video Review"><CheckCheck size={16}/><span>Video Review</span>{review.length > 0 && <span className="count">{review.length}</span>}</button>
+            <button className={page === "Shot lists" ? "selected" : ""} onClick={() => go("Shot lists")} title={sectionGuide["Shot lists"]?.summary || "Shot lists"}><Image size={16}/><span>Shot Lists</span></button>
           </details>
           <details className="nav-group" key="Organization">
             <summary>More</summary>
             {nav
               .filter(([n]) =>
                 [
+                  "Templates",
+                  "My Workspace",
+                  "Messenger",
+                  "IGNITION",
                   "Marketing Phone Book",
                   "Past Events",
                   "Reports",
@@ -823,7 +802,7 @@ export default function Workspace() {
                 ? "Home"
                 : page === "Media Vault" || page === "Dealerships"
                   ? "Assets"
-                  : page}
+                  : page === "Social planner" ? "Calendar / Social Planner" : page === "Content Calendar" ? "Calendar" : page === "Video review" ? "Production / Video Review" : page === "Shot lists" ? "Production / Shot Lists" : page === "Quick Ideas" ? "Ideas Library / Brainstorm" : page}
             </span>
           </nav>
           <div className="header-right" data-tour="shortcuts">
@@ -852,12 +831,7 @@ export default function Workspace() {
                   return;
                 }
                 if (item.targetKind === "folder") {
-                  setNotificationFolder(
-                    item.targetKind === "folder"
-                      ? item.targetId
-                      : record?.folder || item.folderId,
-                  );
-                  go("Media Vault");
+                  go("Media Vault", item.targetId);
                 } else if (record) open(record);
                 else go("Overview");
               }}
@@ -927,6 +901,7 @@ export default function Workspace() {
           </div>
         </header>
         <div className="content">
+          {page !== "Overview" && (
           <div className="pagehead" data-tour="page">
             <div>
               <div className="eyebrow">
@@ -937,7 +912,7 @@ export default function Workspace() {
                   ? user().name + "’s Dashboard"
                   : page === "Media Vault"
                     ? "Assets"
-                    : page}
+                    : ["Content Calendar","Social planner"].includes(page) ? "Calendar" : page === "Video review" ? "Video Review" : page === "Quick Ideas" ? "Ideas Library / Brainstorm" : page}
               </h1>
               <p>
                 {page === "Overview"
@@ -972,11 +947,6 @@ export default function Workspace() {
                   setDraftMedia(files);
                 }}
               />
-            )}
-            {page === "Overview" && (
-              <time className="dashboard-date" dateTime={today}>
-                {dashboardDate(today)}
-              </time>
             )}
             {![
               "Quick Ideas",
@@ -1016,6 +986,7 @@ export default function Workspace() {
               </button>
             )}
           </div>
+          )}
           {toast && (
             <div className="toast" role="status">
               {toast}
@@ -1036,13 +1007,13 @@ export default function Workspace() {
           {loading && <p>Loading your workspace…</p>}
           {page === "Overview" && (
             <>
-              <section className="hero">
-                <div>
-                  <div className="eyebrow">YOUR SHARED MARKETING STUDIO</div>
-                  <h2 className="daily-quote">PINK OUT THE LOT!</h2>
-                  <p className="quote-note">Pink Tags. Big Deals.</p>
-                  <button onClick={() => go("Past Events")}>
-                    Explore the event archive <ArrowUpRight size={17} />
+              <section className="home-hero" data-tour="page">
+                <div className="home-hero-copy">
+                  <time dateTime={today}>{dashboardDate(today)}</time>
+                  <h1>{user().name}’s Dashboard</h1>
+                  <p>One team across every dealership.</p>
+                  <button className="primary" onClick={() => go("Campaigns")}>
+                    View campaigns <ArrowUpRight size={17} />
                   </button>
                 </div>
                 <HeroArtwork
@@ -1052,13 +1023,26 @@ export default function Workspace() {
                     action({ action: "preferences", preferences })
                   }
                 />
+                <DailyQuote />
               </section>
+              <div className="home-quick-summary" aria-label="Today at a glance">
+                <button onClick={()=>setTaskPeek(v=>!v)} aria-expanded={taskPeek} aria-controls="dashboard-task-peek"><strong>{due.length}</strong><span>Tasks · quick view ›</span></button>
+                <button onClick={()=>go("Video review")}><strong>{review.length}</strong><span>Awaiting review</span></button>
+                <button onClick={()=>go("Content Calendar")}><span className="home-calendar-label">Calendar</span><span>Schedule & social</span></button>
+              </div>
+              {taskPeek&&<aside id="dashboard-task-peek" className="dashboard-task-peek" role="dialog" aria-label="Tasks quick view"><div className="task-peek-heading"><h2>Tasks</h2><button aria-label="Close task quick view" onClick={()=>setTaskPeek(false)}><X size={19}/></button></div><div className="task-peek-summary"><strong>{due.filter((t:any)=>t.due<today).length} overdue</strong><span>{due.filter((t:any)=>t.due===today).length} due today</span></div>{due.length?due.slice(0,12).map((t:any)=><button className="task-peek-row" key={t.record.id+"-"+t.index} onClick={()=>{setTaskPeek(false);go("Tasks");open(t.record)}}><span><strong>{t.title}</strong><small>{t.record.title} · {t.assignee||"Unassigned"}</small></span><time className={t.due<today?"overdue":""}>{t.due}</time></button>):<p>No dated tasks pending.</p>}<button className="primary" onClick={()=>go("Tasks")}>Open all tasks</button></aside>}
+              <section className="home-assets" aria-labelledby="home-assets-title">
+                <h2 id="home-assets-title">Assets</h2>
+                <LibraryTiles onOpen={(id: string) => go("Media Vault", id)} />
+              </section>
+              <SharedCampaignBoard stores={stores} onOpen={open} overview onAll={()=>go("Campaigns")} onHistory={()=>go("Past Events")} />
+              <details className="sc-existing-tools"><summary>Additional workspace tools</summary>
+
               <section className="stats">
                 {[
                   [projects.length, "Active projects"],
                   [
-                    events.filter((e: any) => e.status === "In Progress")
-                      .length,
+                    events.filter((e: any) => e.status === "In Progress" && (e.endDate||e.date||"")>=today).length,
                     "Live campaigns",
                   ],
                   [review.length, "Awaiting review"],
@@ -1071,7 +1055,7 @@ export default function Workspace() {
                   </div>
                 ))}
               </section>
-              <DailyQuote />
+
               <QuickIdeasNotice onGo={() => go("Quick Ideas")} />
               <DayPlanner />
               <ReviewFeedbackFeed onReview={reviewVideo} />
@@ -1086,12 +1070,12 @@ export default function Workspace() {
                 <section>
                   <div className="sectionhead">
                     <h2>Campaigns in motion</h2>
-                    <button onClick={() => go("Events & Calendar")}>
+                    <button onClick={() => go("Campaigns")}>
                       View all
                     </button>
                   </div>
                   {events
-                    .filter((e: any) => e.status === "In Progress")
+                    .filter((e: any) => e.status === "In Progress" && (e.endDate||e.date||"")>=today)
                     .slice(0, 2)
                     .map(card)}
                   {!events.length && (
@@ -1113,49 +1097,7 @@ export default function Workspace() {
                   )}
                 </section>
               </div>
-              <div className="sectionhead">
-                <h2>Across the Walker group</h2>
-                <button onClick={() => go("Media Vault")}>
-                  All dealerships <ArrowUpRight size={16} />
-                </button>
-              </div>
-              <div className="storegrid dashboard-storegrid">
-                {stores.slice(storePage * 8, storePage * 8 + 8).map((s) => (
-                  <button
-                    className="store"
-                    style={
-                      brandStyle(
-                        folderBrand({ kind: "dealership", title: s }),
-                      ) as any
-                    }
-                    key={s}
-                    onClick={() => {
-                      go("Media Vault");
-                      setStoreFilter(s);
-                    }}
-                  >
-                    <LocationBadge record={{ kind: "dealership", title: s }} />
-                    <h3>{s.replace("Walker ", "")}</h3>
-                    <small>
-                      Open media library <ArrowUpRight size={13} />
-                    </small>
-                  </button>
-                ))}
-              </div>
-              <div className="store-pages" aria-label="Dealership pages">
-                <button
-                  disabled={storePage === 0}
-                  onClick={() => setStorePage(storePage - 1)}
-                >
-                  ← Previous
-                </button>
-                <button
-                  disabled={(storePage + 1) * 8 >= stores.length}
-                  onClick={() => setStorePage(storePage + 1)}
-                >
-                  More dealerships →
-                </button>
-              </div>
+              </details>
             </>
           )}
           {[
@@ -1171,12 +1113,8 @@ export default function Workspace() {
                 <div className="notice">
                   <Archive size={18} />
                   <div>
-                    <b>A partial historical collection, ready to grow.</b>
-                    <p>
-                      Unconfirmed events remain Needs Verification. Historical
-                      checklist tasks start as Not Verified. Active campaigns
-                      live in Events & Calendar.
-                    </p>
+                    <b>Past campaigns and events</b>
+                    <p>Keep past offers, dates and measured results together here.</p>
                   </div>
                   {owner && (
                     <button
@@ -1528,8 +1466,9 @@ export default function Workspace() {
               </div>
             </>
           )}
+          {page === "Campaigns" && <SharedCampaignBoard stores={stores} onOpen={open} />}
+          {["Content Calendar", "Social planner"].includes(page) && <nav className="calendar-tabs" aria-label="Calendar sections"><button type="button" aria-current={page === "Content Calendar" ? "page" : undefined} onClick={()=>go("Content Calendar")}>Schedule</button><button type="button" aria-current={page === "Social planner" ? "page" : undefined} onClick={()=>go("Social planner")}>Social Planner</button></nav>}
           {[
-            "Campaigns",
             "Video production",
             "Social planner",
             "Ideas library",
@@ -1537,9 +1476,11 @@ export default function Workspace() {
             <Operations section={page} onReview={reviewVideo} />
           )}
           <QuickIdeas active={page === "Quick Ideas"} />
+          {page === "Quick Ideas" && active.some((r:any)=>r.kind==="idea") && <details className="legacy-ideas"><summary>Earlier ideas</summary><Operations section="Ideas library" onReview={reviewVideo}/></details>}
           {page === "Content Calendar" && (
             <PlanningCalendar
               onOpen={(r: any) => {
+                if (r.kind === "video") { reviewVideo(r.id); return; }
                 go(
                   r.kind === "project"
                     ? "Campaigns"
@@ -1561,15 +1502,13 @@ export default function Workspace() {
             <VideoReview
               key={reviewId + (sessionStorage.getItem("wam-seek") || "")}
               initial={reviewId}
+              onOpenRecord={open}
             />
           )}
           {page === "Reports" && <Reports />}
           {page === "Archive" && <ArchiveRoom />}
           {page === "Media Vault" && (
-            <>
-              <CopyNotes />
-              <Library initialFolder={notificationFolder} />
-            </>
+            <Library key={assetsVisit} initialFolder={notificationFolder} footer={<CopyNotes />} />
           )}
           {page === "Dealerships" && <Library />}
           {page === "Team & Settings" && <PreviewAdmin />}
@@ -1862,7 +1801,7 @@ export default function Workspace() {
         </div>
         <footer>
           WALKER MARKETING SUITE{" "}
-          <span>Shared work. Clear approvals. Original media.</span>
+          <span>Walker Automotive Group</span>
         </footer>
       </main>
       {edit && (
@@ -2765,3 +2704,4 @@ export default function Workspace() {
     </div>
   );
 }
+

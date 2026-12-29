@@ -1,4 +1,5 @@
 import { defaultTheme } from "./theme-presets";
+import { fileType } from "./file-types.js";
 import { getState, replaceCloudState, user, people } from "./preview-store";
 let activeId = "",
   baseline = new Map<string, string>(),
@@ -215,6 +216,8 @@ export async function startCloudWorkspace(me: any) {
   status("Saved");
 }
 export async function uploadCloudFile(file: File, meta: any = {}) {
+  const type = fileType(file.name, file.type);
+  if (type !== file.type) file = new File([file], file.name, { type });
   const signed = await cloudRequest("media-upload", {
     name: file.name,
     type: file.type,

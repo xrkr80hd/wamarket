@@ -206,7 +206,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
           }
         }}
       >
-        <img src="/icons/walker-original.png" alt="Walker Marketing Suite" />
+        <img src="/walker-suite-logo-on-dark.png" alt="Walker Automotive Marketing" />
         <h1>{setup ? "Create your admin account" : "Welcome back"}</h1>
         <p>
           {loading

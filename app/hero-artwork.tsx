@@ -9,7 +9,7 @@ import {
   Pause,
   Play,
 } from "lucide-react";
-import { seasonForDate, heroFilter } from "../lib/hero-season";
+import { seasonForDate } from "../lib/hero-season";
 export default function HeroArtwork({ date, preferences, onSave }: any) {
   const [show, setShow] = useState(false),
     [mode, setMode] = useState(preferences?.heroTheme?.mode || "auto"),
@@ -104,10 +104,6 @@ export default function HeroArtwork({ date, preferences, onSave }: any) {
       <img
         src="/walker-hero.jpg"
         alt={"Walker 100 — " + theme.name}
-        style={{
-          filter: heroFilter(theme),
-          transition: "filter 1.2s ease, background 1.2s ease",
-        }}
       />
       <button
         className="hero-palette-button"

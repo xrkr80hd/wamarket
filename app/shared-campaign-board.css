@@ -1,0 +1,34 @@
+.sc-board{background:var(--card-bg,#fff);color:inherit;padding:24px;border:1px solid #a4a7b433;border-radius:12px;display:grid;gap:15px;min-width:0}
+.sc-board h2,.sc-board h3,.sc-board p{margin:0}.sc-heading,.sc-starter,.sc-row,.sc-form-head,.sc-actions{display:flex;align-items:center;justify-content:space-between;gap:12px}.sc-heading h2{font-size:26px;line-height:1.2;margin:5px 0}.sc-heading small{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--accent,#a62d37)}.sc-board p,.sc-board small{opacity:.8}.sc-starter{padding:15px;background:#a62d370b;border:1px solid #a62d3730;border-radius:8px}.sc-starter p{font-size:13px;margin-top:5px}.sc-board button{padding:8px 13px;border-radius:7px;border:1px solid #8c92964d;color:inherit;background:transparent;cursor:pointer;white-space:nowrap}.sc-board .sc-primary{background:#a62d37;color:#fff;border-color:#a62d37;font-weight:700}.sc-tools{display:flex;gap:8px;flex-wrap:wrap}.sc-tools input{flex:1;min-width:160px}.sc-board input,.sc-board select,.sc-board textarea{padding:10px 11px;border-radius:6px;border:1px solid #8c929660;background:transparent;color:inherit;min-width:0;font:inherit;width:100%;box-sizing:border-box}.sc-tools select{max-width:240px}.sc-row{border-top:1px solid #8c929633;padding:13px 0}.sc-row>div{flex:1;min-width:0}.sc-row strong,.sc-row small{display:block;overflow-wrap:anywhere}.sc-row small{margin-top:4px}.sc-status{padding:5px 8px;background:#17746a12;border-radius:5px;font-size:12px}.sc-count{font-size:13px;font-weight:600;opacity:.75}.sc-board .sc-history{justify-self:start}.sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.sc-form{display:grid;gap:15px}.sc-form label{display:grid;gap:5px;font-size:13px;font-weight:600}.sc-form fieldset{border:1px solid #8c929633;border-radius:8px;padding:12px}.sc-form legend{font-weight:700}.sc-channels{display:flex;flex-wrap:wrap;gap:12px}.sc-form .sc-channels label{display:flex;align-items:center;gap:6px}.sc-channels input{width:auto}.sc-form details{border-top:1px solid #8c929633;padding:10px 0}.sc-form details summary{cursor:pointer;font-weight:700}.sc-form details p{margin:10px 0;font-size:13px}.sc-alert,.sc-message{padding:10px;border:1px solid #a62d3760;border-radius:6px}.sc-message{border-color:#17746a70}.sc-link{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.sc-link code{flex:1;overflow-wrap:anywhere}.sc-existing-tools{margin-top:18px}.sc-existing-tools>summary{cursor:pointer;font-weight:700;padding:12px;border:1px solid #a4a7b433;border-radius:8px}
+@media(max-width:620px){.sc-board{padding:15px}.sc-heading,.sc-starter,.sc-row,.sc-actions{align-items:flex-start;flex-wrap:wrap}.sc-grid{grid-template-columns:1fr}.sc-tools select{max-width:none}.sc-row>div{flex-basis:100%}}
+
+.workspace-shell .sc-board{background:transparent!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important;gap:16px}
+.workspace-shell .sc-heading{padding:0;margin:0;border:0!important;background:none!important;gap:12px}
+.workspace-shell .sc-heading h2{font-size:22px;letter-spacing:-.02em;margin:0;color:var(--ui-headingText)}
+.workspace-shell .sc-starter{padding:16px 0;border:0!important;border-top:1px solid var(--ui-borderColor)!important;border-bottom:1px solid var(--ui-borderColor)!important;border-radius:0!important;background:transparent!important}
+.workspace-shell .sc-starter h3{font-size:18px;margin:5px 0;font-weight:650;line-height:1.3;color:var(--ui-headingText)}
+.workspace-shell .sc-draft-eyebrow{font-size:11px;font-weight:600;color:var(--ui-mutedText)}
+.workspace-shell .sc-starter p{font-size:13px;margin:4px 0;opacity:1;color:var(--ui-bodyText)}
+.workspace-shell .sc-starter .sc-channels-line{font-size:11px;color:var(--ui-mutedText)}
+.workspace-shell .sc-board .sc-text-action,.workspace-shell .sc-history,.workspace-shell .sc-footer-links button{border:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;padding:5px 0!important;color:var(--ui-linkText);font-weight:600;white-space:normal;text-align:left}
+.workspace-shell .sc-tools input,.workspace-shell .sc-tools select{border:0!important;border-bottom:1px solid var(--ui-borderColor)!important;border-radius:0!important;background:transparent!important}
+.workspace-shell .sc-board .sc-primary{background:var(--ui-primaryBg)!important;color:var(--ui-primaryText)!important}
+.workspace-shell .sc-row{border-top:0;border-bottom:1px solid var(--ui-borderColor)}
+.workspace-shell .sc-status{background:transparent;padding:0;font-weight:600;color:var(--ui-mutedText)}
+.workspace-shell .sc-count,.workspace-shell .sc-empty{color:var(--ui-mutedText);font-size:12px}
+.workspace-shell .sc-footer-links{display:flex;gap:20px;flex-wrap:wrap}
+.workspace-shell .sc-form fieldset{border:0;padding:0}
+.workspace-shell .sc-form legend{margin-bottom:8px}
+.workspace-shell .sc-form label{font-size:12px;color:var(--ui-bodyText)}
+.workspace-shell .sc-form .sc-grid input,.workspace-shell .sc-form .sc-grid select,.workspace-shell .sc-form .sc-grid textarea{background:transparent!important;border:0!important;border-bottom:1px solid var(--ui-borderColor)!important;border-radius:0!important}
+
+.workspace-shell .sc-form input,.workspace-shell .sc-form textarea,.workspace-shell .sc-form select{font-weight:400}
+
+.workspace-shell .sc-phase,.workspace-shell .sc-brief,.workspace-shell .sc-reminders{border:0;border-top:1px solid var(--ui-borderColor);padding:14px 0;background:transparent;display:grid;gap:10px}
+.workspace-shell .sc-phase>label{max-width:420px}
+.workspace-shell .sc-phase>p{font-size:11px;color:var(--ui-mutedText)}
+.workspace-shell .sc-reminder{display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:1px solid var(--ui-borderColor);padding:8px 0}
+.workspace-shell .sc-reminder small{display:block;color:var(--ui-mutedText);font-size:11px;margin-top:4px}
+.workspace-shell .sc-reminder strong{font-size:13px}
+.workspace-shell .sc-brief textarea{width:100%;min-height:130px;line-height:1.6;font-weight:400;background:transparent;border:0;border-bottom:1px solid var(--ui-borderColor);resize:vertical}
+.workspace-shell .sc-brief a{color:var(--ui-linkText);font-weight:600}

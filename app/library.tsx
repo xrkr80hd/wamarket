@@ -1,32 +1,26 @@
+import { FileText, FolderOpen } from "lucide-react";
 import LocationBadge from "./location-badge";
 import FolderNotepad from "./folder-notepad";
 import FolderImagePicker from "./folder-image-picker";
 import { useState, useRef, useEffect, useMemo } from "react";
-import { useWorkspace, FilePreview, RecordEditor } from "./operations";
+import { useWorkspace, FilePreview } from "./operations";
 import {
   saveRecord,
   addAsset,
   fileURL,
   downloadFile,
-  locations,
   mutate,
   user,
 } from "../lib/preview-store";
+import {
+  assetTree,
+  GROUP_LIBRARY,
+  libraries,
+  libraryIds,
+  MISC_LIBRARY,
+} from "../lib/asset-tree";
 import "../library.css";
 
-// Every file and folder belongs to one organization library. The group library
-// is virtual: nothing needs to be written for it to exist.
-export const GROUP_LIBRARY = "locfolder-group";
-const GROUP_NAME = "Walker Automotive Group";
-const libraries = [
-  { id: GROUP_LIBRARY, title: GROUP_NAME, dealership: GROUP_NAME },
-  ...locations.map(([title], i) => ({
-    id: "locfolder-" + i,
-    title,
-    dealership: title,
-  })),
-];
-const libraryIds = new Set(libraries.map((l) => l.id));
 const DRAG_TYPE = "application/x-wam-items";
 const kinds = [
   ["", "All files"],
@@ -49,7 +43,60 @@ function matchesType(a: any, type: string) {
   return (a.type || "").startsWith(type);
 }
 
-export default function Library({ initialFolder = "" }: any) {
+// The same 12 tiles on Home and on the Assets landing page.
+export function LibraryTiles({ onOpen, countIn, dropProps, records }: any) {
+  return (
+    <div className="lib-tiles">
+      {libraries.map((l) => {
+        const n = countIn?.(l.id);
+        return (
+          <button
+            key={l.id}
+            className="lib-tile"
+            onClick={() => onOpen(l.id)}
+            {...dropProps?.(l.id)}
+          >
+            {l.id === GROUP_LIBRARY ? (
+              <>
+                <img
+                  className="location-badge logo-for-light"
+                  src="/walker-suite-logo-on-light.png"
+                  alt=""
+                />
+                <img
+                  className="location-badge logo-for-dark"
+                  src="/walker-suite-logo-on-dark.png"
+                  alt=""
+                />
+              </>
+            ) : l.id === MISC_LIBRARY ? (
+              <span className="location-badge lib-misc-icon" aria-hidden="true">
+                <FolderOpen size={40} strokeWidth={1.5} />
+              </span>
+            ) : (
+              <LocationBadge
+                record={{ kind: "dealership", title: l.dealership }}
+                records={records}
+              />
+            )}
+            <b>
+              {l.id === GROUP_LIBRARY
+                ? "Walker Group"
+                : l.title.replace(/^Walker (?:Automotive )?/, "")}
+            </b>
+            {countIn && (
+              <small>
+                {n} file{n === 1 ? "" : "s"}
+              </small>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function Library({ initialFolder = "", footer = null }: any) {
   const s = useWorkspace(),
     me = user(),
     [folder, setFolder] = useState(initialFolder),
@@ -66,7 +113,7 @@ export default function Library({ initialFolder = "" }: any) {
     [moving, setMoving] = useState<string[] | null>(null),
     [newFolder, setNewFolder] = useState(false),
     [rename, setRename] = useState<any>(null),
-    [edit, setEdit] = useState<any>(null),
+    [pictureBusy, setPictureBusy] = useState(false),
     [busy, setBusy] = useState(""),
     [error, setError] = useState(""),
     [toast, setToast] = useState<any>(null);
@@ -85,47 +132,10 @@ export default function Library({ initialFolder = "" }: any) {
     return () => clearTimeout(t);
   }, [toast]);
 
-  const byId = useMemo(() => {
-    const m = new Map<string, any>();
-    for (const r of s.records) m.set(r.id, r);
-    return m;
-  }, [s.records]);
-  const rootFor = (dealership: string) =>
-    libraries.find((l) => l.dealership === dealership)?.id || GROUP_LIBRARY;
-  // Where an item lives, without rewriting old records: its folder if that
-  // still exists, otherwise its dealership's library, otherwise the group one.
-  function parentOf(r: any): string {
-    if (r.locationRoot || libraryIds.has(r.id)) return "";
-    if (
-      r.folder &&
-      (libraryIds.has(r.folder) || byId.get(r.folder)?.kind === "folder")
-    )
-      return r.folder;
-    return rootFor(r.dealership || "");
-  }
-  function chain(id: string) {
-    const out: any[] = [];
-    const seen = new Set<string>();
-    let cur = id;
-    while (cur && !seen.has(cur)) {
-      seen.add(cur);
-      const lib = libraries.find((l) => l.id === cur);
-      if (lib) {
-        out.unshift(lib);
-        break;
-      }
-      const f = byId.get(cur);
-      if (!f) break;
-      out.unshift(f);
-      cur = parentOf(f);
-    }
-    return out;
-  }
-  const libraryOf = (id: string) => chain(id)[0]?.id || GROUP_LIBRARY;
-  const dealershipOf = (id: string) =>
-    libraries.find((l) => l.id === libraryOf(id))?.dealership || GROUP_NAME;
-  const isInside = (id: string, ancestor: string) =>
-    chain(id).some((c) => c.id === ancestor);
+  const { byId, parentOf, chain, libraryOf, dealershipOf, isInside } = useMemo(
+    () => assetTree(s.records),
+    [s.records],
+  );
   const visible = (r: any) =>
     !!r.archived === archived &&
     (!r.privateConversation ||
@@ -391,65 +401,19 @@ export default function Library({ initialFolder = "" }: any) {
             }}
           />
         </div>
-        <TypeChips
-          type={type}
-          setType={(t) => {
-            setType(t);
-            setEverywhere(true);
-          }}
+        <LibraryTiles
+          onOpen={open}
+          countIn={countIn}
+          dropProps={dropProps}
+          records={s.records}
         />
-        <div className="lib-tiles">
-          {libraries.map((l) => {
-            const n = countIn(l.id);
-            return (
-              <button
-                key={l.id}
-                className="lib-tile"
-                onClick={() => open(l.id)}
-                {...dropProps(l.id)}
-              >
-                {l.id === GROUP_LIBRARY ? (
-                  <img
-                    className="location-badge"
-                    src="/walker-suite-logo.png"
-                    alt=""
-                  />
-                ) : (
-                  <LocationBadge
-                    record={{ kind: "dealership", title: l.dealership }}
-                    records={s.records}
-                  />
-                )}
-                <b>{l.title}</b>
-                <small>
-                  {n} file{n === 1 ? "" : "s"}
-                </small>
-              </button>
-            );
-          })}
-        </div>
+        {footer}
         {toastEl}
       </div>
     );
 
   return (
-    <div className="lib lib-browser">
-      <aside className="lib-side" aria-label="Libraries">
-        <button className="lib-side-all" onClick={() => open("")}>
-          ← All libraries
-        </button>
-        {libraries.map((l) => (
-          <button
-            key={l.id}
-            className={currentLib === l.id ? "selected" : ""}
-            onClick={() => open(l.id)}
-            {...dropProps(l.id)}
-          >
-            <span>{l.title}</span>
-            <small>{countIn(l.id)}</small>
-          </button>
-        ))}
-      </aside>
+    <div className="lib">
       <section
         className="lib-main"
         {...dropProps(folder || GROUP_LIBRARY)}
@@ -492,18 +456,22 @@ export default function Library({ initialFolder = "" }: any) {
             className="lib-search"
             aria-label="Search files"
             placeholder={
-              everywhere ? "Search all libraries…" : "Search this library…"
+              everywhere ? "Search everything…" : "Search this location…"
             }
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
+          <details className="lib-view">
+            <summary aria-label="View options">⋯</summary>
+            <div>
+              <TypeChips type={type} setType={setType} />
           <label className="lib-check">
             <input
               type="checkbox"
               checked={everywhere}
               onChange={(e) => setEverywhere(e.target.checked)}
             />
-            All libraries
+            Search all locations
           </label>
           <div className="lib-seg" role="group" aria-label="View">
             {(Object.keys(sizes) as (keyof typeof sizes)[]).map((k) => (
@@ -528,8 +496,9 @@ export default function Library({ initialFolder = "" }: any) {
           <button aria-pressed={archived} onClick={() => setArchived(!archived)}>
             Archived
           </button>
+            </div>
+          </details>
         </div>
-        <TypeChips type={type} setType={setType} />
         {error && (
           <p className="notice" role="alert">
             {error}
@@ -549,12 +518,6 @@ export default function Library({ initialFolder = "" }: any) {
             <button onClick={() => setSelection([])}>Clear</button>
             <small>Tip: drag selected items onto a folder.</small>
           </div>
-        )}
-        {!searching && byId.get(folder)?.kind === "folder" && (
-          <details className="lib-notes">
-            <summary>Folder notes</summary>
-            <FolderNotepad key={folder} folderId={folder} />
-          </details>
         )}
         <div
           className={view === "Grid" ? "lib-grid" : "lib-list"}
@@ -603,8 +566,7 @@ export default function Library({ initialFolder = "" }: any) {
               {canEdit(f) && (
                 <ItemMenu>
                   <button onClick={() => setMoving([f.id])}>Move to…</button>
-                  <button onClick={() => setRename(f)}>Rename</button>
-                  <button onClick={() => setEdit(f)}>Change artwork</button>
+                  <button onClick={() => setRename(f)}>Rename or change picture</button>
                   <button onClick={() => archiveItems([f.id], archived)}>
                     {archived ? "Restore" : "Archive"}
                   </button>
@@ -634,7 +596,14 @@ export default function Library({ initialFolder = "" }: any) {
                 aria-label={"Preview " + a.title}
                 onClick={() => setLightbox(i)}
               >
-                <FilePreview id={a.id} type={a.type} controls={false} />
+                {/^(image|video|audio)\//.test(a.type || "") ? (
+                  <FilePreview id={a.id} type={a.type} controls={false} />
+                ) : (
+                  <span className="lib-doc">
+                    <FileText size={34} strokeWidth={1.5} />
+                    {((a.originalName || a.title).match(/\.([a-z0-9]{1,5})$/i)?.[1] || "File").toUpperCase()}
+                  </span>
+                )}
               </button>
               <div className="lib-meta">
                 <b title={a.title}>{a.title}</b>
@@ -653,7 +622,6 @@ export default function Library({ initialFolder = "" }: any) {
                   <>
                     <button onClick={() => setMoving([a.id])}>Move to…</button>
                     <button onClick={() => setRename(a)}>Rename</button>
-                    <button onClick={() => setEdit(a)}>Edit details</button>
                     <button onClick={() => archiveItems([a.id], archived)}>
                       {archived ? "Restore" : "Archive"}
                     </button>
@@ -667,9 +635,15 @@ export default function Library({ initialFolder = "" }: any) {
           <div className="lib-empty">
             <h3>{searching ? "No matches." : "This folder is empty."}</h3>
             {!searching && (
-              <p>Drag files here or use Upload. Any file type works.</p>
+              <p>Upload photos, videos or documents, or make a folder.</p>
             )}
           </div>
+        )}
+        {!searching && byId.get(folder)?.kind === "folder" && (
+          <details className="lib-notes">
+            <summary>Folder notes</summary>
+            <FolderNotepad key={folder} folderId={folder} />
+          </details>
         )}
       </section>
 
@@ -797,16 +771,27 @@ export default function Library({ initialFolder = "" }: any) {
                 autoFocus
               />
             </label>
+            {rename.kind === "folder" && (
+              <FolderImagePicker
+                value={rename.artwork || ""}
+                folder={rename}
+                onChange={(artwork: string) =>
+                  setRename((r: any) => ({ ...r, artwork }))
+                }
+                onBusyChange={setPictureBusy}
+              />
+            )}
             <div className="modalactions">
               <button type="button" onClick={() => setRename(null)}>
                 Cancel
               </button>
-              <button className="primary">Save</button>
+              <button className="primary" disabled={pictureBusy}>
+                Save
+              </button>
             </div>
           </form>
         </div>
       )}
-      {edit && <RecordEditor record={edit} onClose={() => setEdit(null)} />}
       {toastEl}
     </div>
   );

@@ -38,7 +38,7 @@ export default function LocationBadge({
   return brand ? (
     <img
       className={"location-badge " + className}
-      src={"/location-badges/" + brand.file + ".png"}
+      src={"/location-badges/small/" + brand.file + ".webp"}
       alt=""
       loading="lazy"
       decoding="async"

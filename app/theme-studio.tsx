@@ -282,7 +282,7 @@ export default function ThemeStudio({ preferences, onSave }: any) {
     </div>
   );
 }
-export function BrandImage({ id }: any) {
+export function BrandImage({ id, onDark = false }: any) {
   const [url, U] = useState("");
   useEffect(() => {
     if (!id) {
@@ -294,8 +294,13 @@ export function BrandImage({ id }: any) {
   return (
     <img
       className="suite-logo"
-      src={url || "/walker-suite-logo.png"}
-      alt="Walker Automotive Marketing Suite"
+      src={
+        url ||
+        (onDark
+          ? "/walker-suite-logo-on-dark.png"
+          : "/walker-suite-logo-on-light.png")
+      }
+      alt="Walker Automotive Marketing"
     />
   );
 }

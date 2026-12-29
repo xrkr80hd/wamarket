@@ -5,12 +5,12 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { Bubble, BubbleContent } from "../components/ui/bubble";
-import { Dialog } from "radix-ui";
 import {
   ArrowLeft,
-  Maximize2,
+  PictureInPicture2,
   MessageCircle,
   Paperclip,
+  FolderInput,
   FolderOpen,
   Send,
   Search,
@@ -19,6 +19,9 @@ import {
   Users,
   Download,
 } from "lucide-react";
+import FolderBrowser from "./folder-browser";
+import VoiceMemo from "./voice-memo";
+import { assetTree } from "../lib/asset-tree";
 import { useWorkspace, FilePreview } from "./operations";
 import { ProfileAvatar } from "./local-accounts";
 import {
@@ -34,7 +37,6 @@ import {
 import {
   ensureTeamChat,
   directChat,
-  canAccessAsset,
   sendChatMedia,
 } from "../lib/chat-media";
 export default function MessengerInbox({
@@ -64,6 +66,39 @@ export default function MessengerInbox({
     end = useRef<HTMLDivElement>(null),
     uploaded = useRef(new Map<File, string>());
   const [pop, Pop] = useState<Window | null>(null);
+  const [filing, setFiling] = useState<any>(null);
+  const [spot, setSpot] = useState<any>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("wam-chat-spot") || "null");
+    } catch {
+      return null;
+    }
+  });
+  const box = useRef<HTMLElement>(null),
+    grab = useRef<any>(null);
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    const fit = () => redraw((n) => n + 1);
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+  // The separate window keeps the same light or dark theme as the workspace.
+  useEffect(() => {
+    const app = document.querySelector("#root .app"),
+      host = pop?.document.getElementById("collab-popout");
+    if (!app || !host) return;
+    const match = () => {
+      host.className = app.className + " chat-window-root";
+      host.setAttribute("style", app.getAttribute("style") || "");
+    };
+    match();
+    const watch = new MutationObserver(match);
+    watch.observe(app, {
+      attributes: true,
+      attributeFilter: ["class", "style"],
+    });
+    return () => watch.disconnect();
+  }, [pop]);
   useEffect(
     () => () => {
       pop?.close();
@@ -162,10 +197,71 @@ export default function MessengerInbox({
       w.document.body.replaceChildren(host);
       w.addEventListener("pagehide", () => Pop(null), { once: true });
       Pop(w);
-      if (!api)
-        E(
-          "Separate chat window opened. Always-on-top is available in browsers supporting Picture-in-Picture.",
-        );
+    } catch (e: any) {
+      E(e.message);
+    }
+  }
+  const wide = window.innerWidth > 800;
+  // Keep the whole header on screen, so the box can always be grabbed again.
+  function place(p: any) {
+    const w = box.current?.offsetWidth || 410,
+      h = box.current?.offsetHeight || 560;
+    return {
+      x: Math.max(8, Math.min(p.x, window.innerWidth - w - 8)),
+      y: Math.max(8, Math.min(p.y, window.innerHeight - h - 8)),
+    };
+  }
+  const at = place(spot || { x: window.innerWidth, y: 104 });
+  const dragProps =
+    floating && !pop && wide
+      ? {
+          title: "Drag to move",
+          onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
+            if (
+              e.button ||
+              (e.target as HTMLElement).closest(
+                "button,summary,input,label,.chat-sound-panel",
+              )
+            )
+              return;
+            const r = box.current!.getBoundingClientRect();
+            grab.current = { x: e.clientX - r.left, y: e.clientY - r.top };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          },
+          onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+            if (grab.current)
+              setSpot(
+                place({
+                  x: e.clientX - grab.current.x,
+                  y: e.clientY - grab.current.y,
+                }),
+              );
+          },
+          onPointerUp: () => {
+            if (!grab.current) return;
+            grab.current = null;
+            try {
+              localStorage.setItem("wam-chat-spot", JSON.stringify(spot));
+            } catch {}
+          },
+          onPointerCancel: () => {
+            grab.current = null;
+          },
+        }
+      : {};
+  const tree = assetTree(s.records);
+  const canFile = (a: any) =>
+    me.role !== "viewer" &&
+    (me.role === "owner" || a.createdById === me.id || !a.folder);
+  function fileAway(folder: string) {
+    try {
+      mutate((st) => {
+        const a = st.records.find((r: any) => r.id === filing.id);
+        a.folder = folder;
+        a.dealership = tree.dealershipOf(folder);
+        a.updated = new Date().toISOString();
+      }, "Saved " + filing.title + " to a folder");
+      setFiling(null);
     } catch (e: any) {
       E(e.message);
     }
@@ -375,9 +471,15 @@ export default function MessengerInbox({
         (floating && !pop ? "messenger-popout" : "messenger-page") +
         (list ? " show-chat-list" : "")
       }
+      ref={box}
+      style={
+        floating && !pop && wide
+          ? { left: at.x, top: at.y, right: "auto", bottom: "auto" }
+          : undefined
+      }
       aria-label="Messenger"
     >
-      <div className="inbox-top">
+      <div className="inbox-top" {...dragProps}>
         <div>
           <MessageCircle size={18} />
           <b>COLLAB chat</b>
@@ -388,10 +490,10 @@ export default function MessengerInbox({
             variant="ghost"
             size="icon"
             aria-label="Pop out COLLAB chat"
-            title="Pop out chat"
+            title={pop ? "Chat is in its own window" : "Pop out to its own window"}
             onClick={popOut}
           >
-            <Maximize2 size={17} />
+            <PictureInPicture2 size={17} />
           </Button>
           {onClose && (
             <Button
@@ -515,7 +617,12 @@ export default function MessengerInbox({
                             const a = s.records.find((r: any) => r.id === id);
                             return (
                               <div className="chat-attachment" key={id}>
-                                {a && (
+                                {a && /^(video|audio)\//.test(a.type || "") && (
+                                  <div className="chat-attachment-player">
+                                    <FilePreview id={id} type={a.type} />
+                                  </div>
+                                )}
+                                {a && !/^(video|audio)\//.test(a.type || "") && (
                                   <button
                                     type="button"
                                     className="chat-attachment-preview"
@@ -536,7 +643,26 @@ export default function MessengerInbox({
                                 <div className="chat-attachment-bar">
                                   <span className="chat-attachment-name" title={a?.title}>
                                     {a?.title || "Attachment"}
+                                    {a?.folder && (
+                                      <small>
+                                        {tree
+                                          .chain(a.folder)
+                                          .map((c: any) => c.title)
+                                          .join(" › ")}
+                                      </small>
+                                    )}
                                   </span>
+                                  {a && canFile(a) && (
+                                    <button
+                                      type="button"
+                                      className="chat-attachment-download chat-attachment-file"
+                                      aria-label={"Save " + a.title + " to a folder"}
+                                      title="Save to folder"
+                                      onClick={() => setFiling(a)}
+                                    >
+                                      <FolderInput size={15} />
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
                                     className="chat-attachment-download"
@@ -626,8 +752,7 @@ export default function MessengerInbox({
                         : ""}
                     </small>
                     <p>
-                      Start with a message, photo, video or a file from the
-                      Asset Room.
+                      Start with a message, photo, video or voice memo.
                     </p>
                   </div>
                 )}
@@ -787,26 +912,35 @@ export default function MessengerInbox({
                       e.target.value = "";
                     }}
                   />
-                  <Button
+                  <button
                     type="button"
-                    variant="ghost"
+                    className="chat-tool"
+                    aria-label="Attach photos, videos or documents"
+                    title="Photo, video or document"
                     disabled={busy || !!editing}
                     onClick={() => fileInput.current?.click()}
                   >
-                    <Paperclip size={16} /> Upload media
-                  </Button>
-                  <Button
+                    <Paperclip size={18} />
+                  </button>
+                  <VoiceMemo
+                    disabled={busy || !!editing}
+                    onError={E}
+                    onFile={(file: File) => F((v) => [...v, file])}
+                  />
+                  <button
                     type="button"
-                    variant="ghost"
+                    className="chat-tool"
+                    aria-label="Add from Assets"
+                    title="Add from Assets"
                     disabled={busy || !!editing}
                     onClick={() => Pick(true)}
                   >
-                    <FolderOpen size={16} /> Asset Room
-                  </Button>
+                    <FolderOpen size={18} />
+                  </button>
                   <small>
                     {busy
                       ? "Saving…"
-                      : "Enter to send · Shift+Enter for a new line"}
+                      : ""}
                   </small>
                 </div>
               </form>
@@ -818,102 +952,38 @@ export default function MessengerInbox({
           )}
         </div>
       </div>
-      <Dialog.Root open={picker} onOpenChange={Pick}>
-        <Dialog.Portal
-          container={
-            typeof document !== "undefined"
-              ? (document.querySelector(".app") as HTMLElement)
-              : undefined
+      {picker && (
+        <FolderBrowser
+          title="Add from Assets"
+          action="Attach"
+          taken={assets}
+          onDone={(ids: string[]) => {
+            A([...new Set([...assets, ...ids])]);
+            Pick(false);
+          }}
+          onClose={() => Pick(false)}
+        />
+      )}
+      {filing && (
+        <FolderBrowser
+          mode="folder"
+          title={"Save “" + filing.title + "”"}
+          action="Save here"
+          note={
+            filing.privateConversation && filing.privateConversation !== "team"
+              ? "Shared in a private chat, so only people in that chat will see it in the folder."
+              : ""
           }
-        >
-          <Dialog.Overlay className="crop-overlay" />
-          <Dialog.Content className="crop-dialog chat-asset-dialog">
-            <div className="crop-heading">
-              <div>
-                <Dialog.Title>Send from Asset Room</Dialog.Title>
-                <Dialog.Description>
-                  Select existing files. Originals are reused and linked to this
-                  chat.
-                </Dialog.Description>
-              </div>
-              <Dialog.Close asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Close asset picker"
-                >
-                  <X size={18} />
-                </Button>
-              </Dialog.Close>
-            </div>
-            <AssetPicker selected={assets} onChange={A} />
-            <div className="crop-actions">
-              <Dialog.Close asChild>
-                <Button>Done · {assets.length} selected</Button>
-              </Dialog.Close>
-            </div>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
+          onDone={fileAway}
+          onClose={() => setFiling(null)}
+        />
+      )}
     </section>
   );
   return pop && !pop.closed
     ? createPortal(panel, pop.document.getElementById("collab-popout")!)
     : panel;
 }
-function AssetPicker({ selected, onChange }: any) {
-  const s = useWorkspace(),
-    [q, Q] = useState("");
-  const assets = s.records.filter(
-    (a: any) =>
-      a.kind === "asset" &&
-      !a.archived &&
-      canAccessAsset(a, s) &&
-      a.title.toLowerCase().includes(q.toLowerCase()),
-  );
-  return (
-    <>
-      <Input
-        aria-label="Search Asset Room files"
-        placeholder="Search files…"
-        value={q}
-        onChange={(e) => Q(e.target.value)}
-      />
-      <div className="chat-asset-picker">
-        {assets.map((a: any) => (
-          <label key={a.id}>
-            <input
-              type="checkbox"
-              checked={selected.includes(a.id)}
-              onChange={(e) =>
-                onChange(
-                  e.target.checked
-                    ? [...selected, a.id]
-                    : selected.filter((id: string) => id !== a.id),
-                )
-              }
-            />
-            <div>
-              <b>{a.title}</b>
-              <small>
-                {a.type} ·{" "}
-                {a.chatOrigins?.length
-                  ? "Previously shared in chat"
-                  : "Asset Room"}
-              </small>
-            </div>
-          </label>
-        ))}
-        {!assets.length && (
-          <p>
-            No matching files. Use Upload media to add files from your device.
-          </p>
-        )}
-      </div>
-    </>
-  );
-}
-
 function PendingThumb({ file }: { file: File }) {
   const [url, setUrl] = useState("");
   useEffect(() => {
