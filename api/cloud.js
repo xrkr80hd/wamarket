@@ -17,6 +17,12 @@ export default async function handler(req, res) {
     ?.slice(18);
   if (!token) return res.status(401).json({ error: "Sign in to continue." });
   const route = String(req.query?.route || "state");
+  // REVIEW BUILD ONLY. Never write against the shared production database from this branch.
+  if (req.method !== "GET" && route === "presence")
+    return res.status(200).json({ ok: true, previewOnly: true });
+  if (req.method !== "GET" && route !== "media-read")
+    return res.status(403).json({ error: "Private preview: production saves are disabled." });
+
   if (
     ![
       "state",
@@ -76,3 +82,4 @@ export default async function handler(req, res) {
     });
   }
 }
+

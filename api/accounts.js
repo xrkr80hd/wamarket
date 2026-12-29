@@ -55,6 +55,10 @@ export function createAccountHandler(env = process.env, fetcher = fetch) {
       return res.status(status).json(data);
     };
     const route = req.query?.route || "me";
+    // REVIEW BUILD ONLY: allow existing account sign-in/out, not account modifications.
+    if (req.method !== "GET" && !["login","logout"].includes(route))
+      return send(403,{error:"Private preview: account changes are disabled."});
+
     try {
       if (!url || !key)
         return send(503, {
@@ -152,3 +156,4 @@ export function createAccountHandler(env = process.env, fetcher = fetch) {
   };
 }
 export default createAccountHandler();
+

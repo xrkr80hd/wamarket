@@ -24,6 +24,10 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Referrer-Policy", "no-referrer");
   const route = req.query?.route || "status";
+  // REVIEW BUILD ONLY: existing authorized files/revisions may be viewed.
+  if(req.method !== "GET" || !["status","file","review-file"].includes(route))
+    return res.status(403).json({error:"Private preview: storage changes are disabled."});
+
   try {
     let token = sessionToken(req);
     if (route === "callback") {
@@ -270,3 +274,4 @@ export default async function handler(req, res) {
       .json({ error: e.message || "Google Drive connection failed." });
   }
 }
+

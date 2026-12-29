@@ -16,6 +16,7 @@ import { useState, useEffect, useRef } from "react";
 import { quoteForDay, chicagoDate } from "../lib/daily-quotes";
 import ProfilePhotoUploader from "./profile-photo-uploader";
 import CampaignTodos from "./campaign-todos";
+import SharedCampaignBoard from "./shared-campaign-board";
 import HeroArtwork from "./hero-artwork";
 import { withCampaignTasks } from "../lib/campaign-tasks";
 import { dashboardDate } from "../lib/hero-season";
@@ -620,13 +621,9 @@ export default function Workspace() {
               [
                 "Overview",
                 "Quick Ideas",
-                "Media Vault",
                 "Campaigns",
-                "Content Calendar",
                 "Video review",
                 "Tasks",
-                "Messenger",
-                "My Workspace",
               ].includes(n),
             )
             .map(([n, I]) => (
@@ -661,7 +658,7 @@ export default function Workspace() {
             <summary>Planning</summary>
             {nav
               .filter(([n]) =>
-                ["Shot lists", "Social planner"].includes(n),
+                ["Content Calendar", "Video production", "Shot lists", "Social planner", "Ideas library", "Review Queue"].includes(n),
               )
               .map(([n, I]) => (
                 <button
@@ -697,6 +694,12 @@ export default function Workspace() {
             {nav
               .filter(([n]) =>
                 [
+                  "Media Vault",
+                  "Dealerships",
+                  "Templates",
+                  "My Workspace",
+                  "Messenger",
+                  "IGNITION",
                   "Marketing Phone Book",
                   "Past Events",
                   "Reports",
@@ -1016,6 +1019,7 @@ export default function Workspace() {
               </button>
             )}
           </div>
+          <div role="status" style={{padding:"10px 14px",margin:"0 0 12px",border:"1px solid #ad7444",borderRadius:"8px",fontSize:"13px"}}><strong>PRIVATE PREVIEW</strong> · Review the new navigation and campaign plan; production saves are disabled in this build. Video Review remains available to inspect.</div>
           {toast && (
             <div className="toast" role="status">
               {toast}
@@ -1036,6 +1040,8 @@ export default function Workspace() {
           {loading && <p>Loading your workspace…</p>}
           {page === "Overview" && (
             <>
+              <SharedCampaignBoard stores={stores} onOpen={open} overview readOnlyPreview />
+              <details className="sc-existing-tools"><summary>More dashboard tools</summary>
               <section className="hero">
                 <div>
                   <div className="eyebrow">YOUR SHARED MARKETING STUDIO</div>
@@ -1156,6 +1162,7 @@ export default function Workspace() {
                   More dealerships →
                 </button>
               </div>
+              </details>
             </>
           )}
           {[
@@ -1528,8 +1535,8 @@ export default function Workspace() {
               </div>
             </>
           )}
+          {page === "Campaigns" && <SharedCampaignBoard stores={stores} onOpen={open} readOnlyPreview />
           {[
-            "Campaigns",
             "Video production",
             "Social planner",
             "Ideas library",
@@ -2765,3 +2772,4 @@ export default function Workspace() {
     </div>
   );
 }
+
