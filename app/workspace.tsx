@@ -1535,7 +1535,7 @@ export default function Workspace() {
               </div>
             </>
           )}
-          {page === "Campaigns" && <SharedCampaignBoard stores={stores} onOpen={open} readOnlyPreview />
+          {page === "Campaigns" && <SharedCampaignBoard stores={stores} onOpen={open} readOnlyPreview />}
           {[
             "Video production",
             "Social planner",
