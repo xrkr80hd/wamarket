@@ -91,3 +91,47 @@
 .workspace-shell.dark .sidebar .brand{background:transparent!important}
 .workspace-shell.dark .calendar-tabs button,.workspace-shell.dark .social-row-actions button,.workspace-shell.dark .social-title button,.workspace-shell.dark .home-quick-summary button,.workspace-shell.dark .review-inbox-row button{background:transparent!important;color:var(--ui-pageText)!important}
 .workspace-shell.dark .staging-feedback{color:var(--ui-pageMuted)}
+
+/* Artwork is preserved, while the dashboard reuses the real library. */
+.workspace-shell .home-assets{container-type:inline-size;margin:25px 0 10px;padding:20px 0 0;border-top:1px solid var(--ui-borderColor)}
+.workspace-shell .home-assets-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.workspace-shell .home-assets-heading h2{font-size:22px;letter-spacing:-.02em;margin:0;color:var(--ui-pageHeading)}
+.workspace-shell .home-assets-heading button{display:flex;gap:6px;align-items:center;padding:4px 0;background:transparent!important;border:0!important;color:var(--ui-pageLink)!important}
+.workspace-shell .lib-tiles{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:stretch}
+.workspace-shell .lib-tiles .lib-tile{box-sizing:border-box;min-height:118px!important;height:100%;padding:12px 8px!important;border:1px solid var(--ui-borderColor)!important;border-radius:6px!important;background:transparent!important;box-shadow:none!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;color:var(--ui-pageText)!important;min-width:0}
+.workspace-shell .lib-tiles .lib-tile:hover{background:color-mix(in srgb,var(--ui-pageHeading) 6%,transparent)!important;border-color:var(--ui-primaryBg)!important}
+.workspace-shell .lib-tiles .lib-tile .location-badge{width:72px!important;height:58px!important;flex:0 0 58px!important;object-fit:contain!important;border-radius:0!important;background:none!important}
+.workspace-shell .lib-tiles .lib-tile b{font-size:12px;font-weight:600;line-height:1.3;color:var(--ui-pageHeading);overflow-wrap:anywhere}
+.workspace-shell .lib-tiles .lib-tile small{font-size:11px;color:var(--ui-pageMuted);font-weight:400}
+.workspace-shell .misc-library-icon{color:var(--ui-pageMuted);padding:5px}
+.workspace-shell .dashboard-library .lib-toolbar{padding:0;border:0!important;background:transparent!important}
+.workspace-shell .dashboard-library input{border:0!important;border-bottom:1px solid var(--ui-borderColor)!important;border-radius:0!important;background:transparent!important}
+.workspace-shell .lib-type-chips button,.workspace-shell .lib-chips button{border:0!important;background:transparent!important}
+@container (max-width:850px){.workspace-shell .home-assets .lib-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container (max-width:630px){.workspace-shell .home-assets .lib-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container (max-width:420px){.workspace-shell .home-assets .lib-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1080px){.workspace-shell .content>.lib .lib-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:660px){.workspace-shell .content>.lib .lib-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:420px){.workspace-shell .content>.lib .lib-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Ideas: editorial heading, not a button-shaped box. Flat, readable list. */
+.workspace-shell .quick-idea-heading>button{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;min-height:0!important;display:block;text-align:left;color:var(--ui-pageHeading)!important}
+.workspace-shell .quick-idea-heading h2{font-size:18px!important;font-weight:650;letter-spacing:-.025em;line-height:1.28;color:var(--ui-pageHeading)!important;margin:0 0 4px!important}
+.workspace-shell .quick-idea-card{padding:16px 0!important}
+.workspace-shell .quick-idea-heading>small{color:var(--ui-pageMuted);font-size:11px}
+.workspace-shell .idea-note-preview{font-size:13px;max-height:86px;line-height:1.6;color:var(--ui-pageText)}
+.workspace-shell .idea-reactions{border:0!important}
+.workspace-shell .quick-idea-card .idea-reactions button:not([aria-pressed=true]),.workspace-shell .quick-idea-card .team-status-actions button:not([aria-pressed=true]){background:transparent!important;border:0!important;color:var(--ui-pageMuted)!important;box-shadow:none!important}
+.workspace-shell .quick-idea-card .idea-reactions button[aria-pressed=true],.workspace-shell .quick-idea-card .team-status-actions button[aria-pressed=true]{background:var(--ui-primaryBg)!important;color:var(--ui-primaryText)!important}
+
+.workspace-shell .dashboard-task-peek{position:fixed;z-index:60;right:14px;top:82px;width:min(380px,calc(100vw - 28px));max-height:calc(100dvh - 100px);overflow:auto;box-sizing:border-box;background:var(--ui-cardBg);color:var(--ui-bodyText);border:1px solid var(--ui-borderColor);border-radius:12px;padding:16px;box-shadow:0 15px 60px #0003}
+.workspace-shell .task-peek-heading{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+.workspace-shell .task-peek-heading h2{font-size:20px;margin:0}
+.workspace-shell .task-peek-heading button{background:transparent!important;border:0!important;display:grid;place-items:center;width:36px;padding:0!important}
+.workspace-shell .task-peek-summary{display:flex;gap:12px;font-size:12px;padding:0 0 12px;color:var(--ui-mutedText)}
+.workspace-shell .task-peek-row{display:flex;align-items:flex-start;justify-content:space-between;width:100%;gap:12px;text-align:left;min-width:0;background:transparent!important;border:0!important;border-top:1px solid var(--ui-borderColor)!important;border-radius:0!important;box-shadow:none!important;padding:12px 0!important;color:var(--ui-bodyText)!important}
+.workspace-shell .task-peek-row span{flex:1;min-width:0}
+.workspace-shell .task-peek-row strong,.workspace-shell .task-peek-row small{display:block;overflow-wrap:anywhere}
+.workspace-shell .task-peek-row small{font-size:11px;color:var(--ui-mutedText);margin-top:4px}
+.workspace-shell .task-peek-row time{white-space:nowrap;font-size:10px;color:var(--ui-mutedText)}
+.workspace-shell .task-peek-row time.overdue{font-weight:650;text-decoration:underline}
+.workspace-shell .dashboard-task-peek>.primary{width:100%;margin-top:14px}

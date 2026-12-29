@@ -1,4 +1,5 @@
 import LocationBadge from "./location-badge";
+import { Folder } from "lucide-react";
 import FolderNotepad from "./folder-notepad";
 import FolderImagePicker from "./folder-image-picker";
 import { useState, useRef, useEffect, useMemo } from "react";
@@ -17,6 +18,7 @@ import "../library.css";
 // Every file and folder belongs to one organization library. The group library
 // is virtual: nothing needs to be written for it to exist.
 export const GROUP_LIBRARY = "locfolder-group";
+export const MISC_LIBRARY = "locfolder-misc";
 const GROUP_NAME = "Walker Automotive Group";
 const libraries = [
   { id: GROUP_LIBRARY, title: GROUP_NAME, dealership: GROUP_NAME },
@@ -25,6 +27,7 @@ const libraries = [
     title,
     dealership: title,
   })),
+  {id:MISC_LIBRARY,title:"Misc",dealership:GROUP_NAME},
 ];
 const libraryIds = new Set(libraries.map((l) => l.id));
 const DRAG_TYPE = "application/x-wam-items";
@@ -49,7 +52,7 @@ function matchesType(a: any, type: string) {
   return (a.type || "").startsWith(type);
 }
 
-export default function Library({ initialFolder = "" }: any) {
+export default function Library({ initialFolder = "", dashboard = false, onOpenLibrary }: any) {
   const s = useWorkspace(),
     me = user(),
     [folder, setFolder] = useState(initialFolder),
@@ -73,7 +76,7 @@ export default function Library({ initialFolder = "" }: any) {
   const fileInput = useRef<HTMLInputElement>(null);
   const touchX = useRef(0);
   useEffect(() => {
-    if (initialFolder) setFolder(initialFolder);
+    setFolder(initialFolder);
   }, [initialFolder]);
   useEffect(() => {
     setSelection([]);
@@ -91,7 +94,7 @@ export default function Library({ initialFolder = "" }: any) {
     return m;
   }, [s.records]);
   const rootFor = (dealership: string) =>
-    libraries.find((l) => l.dealership === dealership)?.id || GROUP_LIBRARY;
+    /^(misc|miscellaneous)$/i.test(dealership||"") ? MISC_LIBRARY : libraries.find((l) => l.dealership === dealership)?.id || GROUP_LIBRARY;
   // Where an item lives, without rewriting old records: its folder if that
   // still exists, otherwise its dealership's library, otherwise the group one.
   function parentOf(r: any): string {
@@ -378,7 +381,7 @@ export default function Library({ initialFolder = "" }: any) {
   // Landing page: one tile per organization library.
   if (!folder && !searching)
     return (
-      <div className="lib">
+      <div className={"lib"+(dashboard?" dashboard-library":"")}>
         <div className="lib-toolbar">
           <input
             className="lib-search"
@@ -405,8 +408,8 @@ export default function Library({ initialFolder = "" }: any) {
               <button
                 key={l.id}
                 className="lib-tile"
-                onClick={() => open(l.id)}
-                {...dropProps(l.id)}
+                onClick={() => dashboard&&onOpenLibrary ? onOpenLibrary(l.id) : open(l.id)}
+                {...(!dashboard?dropProps(l.id):{})}
               >
                 {l.id === GROUP_LIBRARY ? (
                   <img
@@ -414,6 +417,8 @@ export default function Library({ initialFolder = "" }: any) {
                     src="/walker-suite-logo.png"
                     alt=""
                   />
+                ) : l.id === MISC_LIBRARY ? (
+                  <Folder className="location-badge misc-library-icon" aria-hidden="true" size={56}/>
                 ) : (
                   <LocationBadge
                     record={{ kind: "dealership", title: l.dealership }}

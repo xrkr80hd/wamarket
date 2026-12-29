@@ -130,6 +130,8 @@ const newRecord = (kind: string) => ({
 });
 export default function Workspace() {
   const [storePage, setStorePage] = useState(0);
+  const [taskPeek,setTaskPeek]=useState(false);
+  useEffect(()=>{if(!taskPeek)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setTaskPeek(false)};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close)},[taskPeek]);
   const pageRef = useRef("Overview");
   const [collapsed, setCollapsed] = useState(false),
     [reviewId, setReviewId] = useState("");
@@ -345,7 +347,9 @@ export default function Workspace() {
   function go(p: string) {
     if (["Review Queue", "Video production", "Shot lists"].includes(p)) p = "Video review";
     if (["Ideas library","Brainstorming"].includes(p)) p = "Quick Ideas";
+    setTaskPeek(false);
     if (p === "Messenger") setChatOpen(false);
+    if (p === "Media Vault") setNotificationFolder("");
     setView(p === "Media Vault" ? "Grid" : "Cards");
     setPage(p);
     setSearch("");
@@ -1011,11 +1015,13 @@ export default function Workspace() {
               </section>
               <DailyQuote />
               <div className="home-quick-summary" aria-label="Today at a glance">
-                <button onClick={()=>go("Tasks")}><strong>{due.length}</strong><span>Open dated tasks</span></button>
+                <button onClick={()=>setTaskPeek(v=>!v)} aria-expanded={taskPeek} aria-controls="dashboard-task-peek"><strong>{due.length}</strong><span>Tasks · quick view ›</span></button>
                 <button onClick={()=>go("Video review")}><strong>{review.length}</strong><span>Awaiting review</span></button>
                 <button onClick={()=>go("Content Calendar")}><span className="home-calendar-label">Calendar</span><span>Schedule & social</span></button>
               </div>
+              {taskPeek&&<aside id="dashboard-task-peek" className="dashboard-task-peek" role="dialog" aria-label="Tasks quick view"><div className="task-peek-heading"><h2>Tasks</h2><button aria-label="Close task quick view" onClick={()=>setTaskPeek(false)}><X size={19}/></button></div><div className="task-peek-summary"><strong>{due.filter((t:any)=>t.due<today).length} overdue</strong><span>{due.filter((t:any)=>t.due===today).length} due today</span></div>{due.length?due.slice(0,12).map((t:any)=><button className="task-peek-row" key={t.record.id+"-"+t.index} onClick={()=>{setTaskPeek(false);go("Tasks");open(t.record)}}><span><strong>{t.title}</strong><small>{t.record.title} · {t.assignee||"Unassigned"}</small></span><time className={t.due<today?"overdue":""}>{t.due}</time></button>):<p>No dated tasks pending.</p>}<button className="primary" onClick={()=>go("Tasks")}>Open all tasks</button></aside>}
               <SharedCampaignBoard stores={stores} onOpen={open} overview readOnlyPreview onAll={()=>go("Campaigns")} onHistory={()=>go("Past Events")} />
+              <section className="home-assets" aria-label="Assets at a glance"><div className="home-assets-heading"><h2>Assets</h2><button type="button" onClick={()=>go("Media Vault")}>Open library <ArrowUpRight size={15}/></button></div><Library dashboard onOpenLibrary={(id:string)=>{go("Media Vault");setNotificationFolder(id)}} /></section>
               <details className="sc-existing-tools"><summary>Additional workspace tools</summary>
 
               <section className="stats">
@@ -1076,49 +1082,6 @@ export default function Workspace() {
                     </div>
                   )}
                 </section>
-              </div>
-              <div className="sectionhead">
-                <h2>Across the Walker group</h2>
-                <button onClick={() => go("Media Vault")}>
-                  All dealerships <ArrowUpRight size={16} />
-                </button>
-              </div>
-              <div className="storegrid dashboard-storegrid">
-                {stores.slice(storePage * 8, storePage * 8 + 8).map((s) => (
-                  <button
-                    className="store"
-                    style={
-                      brandStyle(
-                        folderBrand({ kind: "dealership", title: s }),
-                      ) as any
-                    }
-                    key={s}
-                    onClick={() => {
-                      go("Media Vault");
-                      setStoreFilter(s);
-                    }}
-                  >
-                    <LocationBadge record={{ kind: "dealership", title: s }} />
-                    <h3>{s.replace("Walker ", "")}</h3>
-                    <small>
-                      Open media library <ArrowUpRight size={13} />
-                    </small>
-                  </button>
-                ))}
-              </div>
-              <div className="store-pages" aria-label="Dealership pages">
-                <button
-                  disabled={storePage === 0}
-                  onClick={() => setStorePage(storePage - 1)}
-                >
-                  ← Previous
-                </button>
-                <button
-                  disabled={(storePage + 1) * 8 >= stores.length}
-                  onClick={() => setStorePage(storePage + 1)}
-                >
-                  More dealerships →
-                </button>
               </div>
               </details>
             </>
