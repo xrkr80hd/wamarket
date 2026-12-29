@@ -156,28 +156,10 @@ export default function Workspace() {
     };
   }, []);
   async function changeMode(mode: string) {
-    const saved = getState().preferences[user().id] || {};
     const next = { ...prefs, theme: mode, appearance: {}, presetName: "" };
     setPrefs(next);
-    window.dispatchEvent(new CustomEvent("wam-theme-mode", { detail: next }));
-    try {
-      await apiJSON(
-        await apiFetch("/api/workspace", {
-          method: "POST",
-          body: JSON.stringify({
-            action: "preferences",
-            preferences: {
-              ...saved,
-              theme: mode,
-              appearance: {},
-              presetName: "",
-            },
-          }),
-        }),
-      );
-    } catch (e: any) {
-      setToast(e.message);
-    }
+    // Staging appearance changes are browser-local; no shared preference writes.
+    try { sessionStorage.setItem("wam-staging-theme:"+user().id,mode); } catch {}
   }
   const reviewVideo = (id: string) => {
     setReviewId(id);
@@ -239,8 +221,11 @@ export default function Workspace() {
         }
       }
       setData(d);
-      if (pageRef.current !== "Page Editor")
-        setPrefs(JSON.parse(d.member.preferences || "{}"));
+      if (pageRef.current !== "Page Editor") {
+        let next = JSON.parse(d.member.preferences || "{}");
+        try {const mode=sessionStorage.getItem("wam-staging-theme:"+user().id);if(mode==="dark"||mode==="light")next={...next,theme:mode,appearance:{},presetName:""};}catch{}
+        setPrefs(next);
+      }
       setError("");
     } catch (e: any) {
       setError(e.message);
@@ -1007,20 +992,13 @@ export default function Workspace() {
           {loading && <p>Loading your workspace…</p>}
           {page === "Overview" && (
             <>
-              <div className="home-quick-summary" aria-label="Today at a glance">
-                <button onClick={()=>go("Tasks")}><strong>{due.length}</strong><span>Open dated tasks</span></button>
-                <button onClick={()=>go("Video review")}><strong>{review.length}</strong><span>Awaiting review</span></button>
-                <button onClick={()=>go("Content Calendar")}><span className="home-calendar-label">Calendar</span><span>Schedule & social</span></button>
-              </div>
-              <SharedCampaignBoard stores={stores} onOpen={open} overview readOnlyPreview onAll={()=>go("Campaigns")} onHistory={()=>go("Past Events")} />
-              <details className="sc-existing-tools"><summary>Additional workspace tools</summary>
-              <section className="hero">
+              <section className="hero workspace-welcome">
                 <div>
-                  <div className="eyebrow">YOUR SHARED MARKETING STUDIO</div>
-                  <h2 className="daily-quote">PINK OUT THE LOT!</h2>
-                  <p className="quote-note">Pink Tags. Big Deals.</p>
-                  <button onClick={() => go("Past Events")}>
-                    Explore the event archive <ArrowUpRight size={17} />
+                  <div className="eyebrow">WALKER MARKETING</div>
+                  <h2 className="daily-quote">Plan. Create. Measure.</h2>
+                  <p className="quote-note">One team across every rooftop.</p>
+                  <button onClick={() => go("Campaigns")}>
+                    View campaigns <ArrowUpRight size={17} />
                   </button>
                 </div>
                 <HeroArtwork
@@ -1031,12 +1009,20 @@ export default function Workspace() {
                   }
                 />
               </section>
+              <DailyQuote />
+              <div className="home-quick-summary" aria-label="Today at a glance">
+                <button onClick={()=>go("Tasks")}><strong>{due.length}</strong><span>Open dated tasks</span></button>
+                <button onClick={()=>go("Video review")}><strong>{review.length}</strong><span>Awaiting review</span></button>
+                <button onClick={()=>go("Content Calendar")}><span className="home-calendar-label">Calendar</span><span>Schedule & social</span></button>
+              </div>
+              <SharedCampaignBoard stores={stores} onOpen={open} overview readOnlyPreview onAll={()=>go("Campaigns")} onHistory={()=>go("Past Events")} />
+              <details className="sc-existing-tools"><summary>Additional workspace tools</summary>
+
               <section className="stats">
                 {[
                   [projects.length, "Active projects"],
                   [
-                    events.filter((e: any) => e.status === "In Progress")
-                      .length,
+                    events.filter((e: any) => e.status === "In Progress" && (e.endDate||e.date||"")>=today).length,
                     "Live campaigns",
                   ],
                   [review.length, "Awaiting review"],
@@ -1049,7 +1035,7 @@ export default function Workspace() {
                   </div>
                 ))}
               </section>
-              <DailyQuote />
+
               <QuickIdeasNotice onGo={() => go("Quick Ideas")} />
               <DayPlanner />
               <ReviewFeedbackFeed onReview={reviewVideo} />
@@ -1069,7 +1055,7 @@ export default function Workspace() {
                     </button>
                   </div>
                   {events
-                    .filter((e: any) => e.status === "In Progress")
+                    .filter((e: any) => e.status === "In Progress" && (e.endDate||e.date||"")>=today)
                     .slice(0, 2)
                     .map(card)}
                   {!events.length && (
@@ -1150,12 +1136,8 @@ export default function Workspace() {
                 <div className="notice">
                   <Archive size={18} />
                   <div>
-                    <b>A partial historical collection, ready to grow.</b>
-                    <p>
-                      Unconfirmed events remain Needs Verification. Historical
-                      checklist tasks start as Not Verified. Active campaigns
-                      live in Events & Calendar.
-                    </p>
+                    <b>Past campaigns and events</b>
+                    <p>Keep past offers, dates and measured results together here.</p>
                   </div>
                   {owner && (
                     <button

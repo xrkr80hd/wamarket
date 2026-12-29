@@ -62,3 +62,32 @@
 .workspace-shell.nav-collapsed .nav-group.production-nav{display:block!important}.workspace-shell.nav-collapsed .production-nav>summary{display:none!important}.workspace-shell .workspace-navigation button span{white-space:normal;line-height:1.25}.workspace-shell .workspace-navigation button svg{flex-shrink:0}
 
 .workspace-shell .calendar-tabs button{width:auto!important;flex:0 0 auto;justify-content:flex-start}.workspace-shell .calendar-toolbar .calendar-arrow{line-height:1}.workspace-shell .calendar-weekheads{background:transparent!important}.workspace-shell .calendar-weekheads span{background:transparent!important;color:var(--ui-mutedText)}
+
+.workspace-shell .workspace-welcome{grid-template-columns:minmax(0,1fr) minmax(150px,300px)!important;max-width:none;min-height:0!important;margin:0 0 22px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;overflow:visible;align-items:center}
+.workspace-shell .workspace-welcome>div:first-child{padding:0 20px 0 0!important;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.workspace-shell .workspace-welcome h2{font-size:clamp(20px,3vw,30px)!important;line-height:1.15;margin:7px 0!important}
+.workspace-shell .workspace-welcome .quote-note{font-size:12px;margin:4px 0 12px!important}
+.workspace-shell .workspace-welcome .hero-art.supplied{height:auto!important;min-height:0!important;aspect-ratio:auto!important;max-width:300px!important;background:none!important;justify-self:end}
+.workspace-shell .workspace-welcome .hero-art.supplied img{width:100%!important;height:auto!important;max-height:190px!important;object-fit:contain!important;object-position:right center!important;border-radius:0!important;display:block}
+@media(max-width:480px){.workspace-shell .workspace-welcome{grid-template-columns:minmax(0,1fr) 126px!important}.workspace-shell .workspace-welcome h2{font-size:20px!important}.workspace-shell .workspace-welcome .hero-art.supplied img{max-height:140px!important}}
+
+/* Flat navigation and native controls in both themes. */
+.workspace-shell .sidebar nav button:not(.selected){border:0!important;background:transparent!important;box-shadow:none!important;color:var(--ui-sidebarText)!important}
+.workspace-shell .sidebar nav button:not(.selected):hover{background:color-mix(in srgb,var(--ui-sidebarText) 9%,transparent)!important}
+.workspace-shell .sidebar nav button.selected{border:0!important;background:var(--ui-primaryBg)!important;color:var(--ui-primaryText)!important;box-shadow:none!important}
+.workspace-shell .profile{border:0!important;box-shadow:none!important}
+.workspace-shell .content>.quote-top{background:transparent!important;border:0!important;border-top:1px solid var(--ui-borderColor)!important;border-bottom:1px solid var(--ui-borderColor)!important;border-radius:0!important;box-shadow:none!important;padding:14px 0!important;margin:0 0 20px!important}
+.workspace-shell .quote-top blockquote{color:var(--ui-pageHeading);font-size:clamp(15px,2vw,20px);line-height:1.45;margin:7px 0}
+.workspace-shell .quote-top .eyebrow,.workspace-shell .quote-top small{color:var(--ui-pageMuted)}
+.workspace-shell.dark{color-scheme:dark;background:var(--ui-pageBg)!important;color:var(--ui-pageText)}
+.workspace-shell.dark main,.workspace-shell.dark .content{background:var(--ui-pageBg)!important;color:var(--ui-pageText)!important}
+.workspace-shell.dark .sidebar{background:var(--ui-sidebarBg)!important}
+.workspace-shell.dark main>header{background:var(--ui-headerBg)!important;color:var(--ui-headerText)!important}
+.workspace-shell.dark .app,.workspace-shell.dark .card,.workspace-shell.dark .panel,.workspace-shell.dark .modal,.workspace-shell.dark .review-layout>.panel,.workspace-shell.dark .quick-idea-card,.workspace-shell.dark .record-editor,.workspace-shell.dark .quote-top{color:var(--ui-bodyText);border-color:var(--ui-borderColor)}
+.workspace-shell.dark .card,.workspace-shell.dark .panel,.workspace-shell.dark .modal{background:var(--ui-cardBg)}
+.workspace-shell.dark input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),.workspace-shell.dark select,.workspace-shell.dark textarea{color:var(--ui-inputText)!important;background:var(--ui-inputBg);border-color:var(--ui-borderColor);color-scheme:dark}
+.workspace-shell.dark select option{color:var(--ui-inputText);background:var(--ui-inputBg)}
+.workspace-shell.dark button:not(.primary):not(.selected):not(.calendar-arrow):not(.sc-text-action){color:var(--ui-buttonText);background:var(--ui-buttonBg);border-color:var(--ui-borderColor)}
+.workspace-shell.dark .sidebar .brand{background:transparent!important}
+.workspace-shell.dark .calendar-tabs button,.workspace-shell.dark .social-row-actions button,.workspace-shell.dark .social-title button,.workspace-shell.dark .home-quick-summary button,.workspace-shell.dark .review-inbox-row button{background:transparent!important;color:var(--ui-pageText)!important}
+.workspace-shell.dark .staging-feedback{color:var(--ui-pageMuted)}

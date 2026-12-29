@@ -23,3 +23,12 @@
 .workspace-shell .sc-form .sc-grid input,.workspace-shell .sc-form .sc-grid select,.workspace-shell .sc-form .sc-grid textarea{background:transparent!important;border:0!important;border-bottom:1px solid var(--ui-borderColor)!important;border-radius:0!important}
 
 .workspace-shell .sc-form input,.workspace-shell .sc-form textarea,.workspace-shell .sc-form select{font-weight:400}
+
+.workspace-shell .sc-phase,.workspace-shell .sc-brief,.workspace-shell .sc-reminders{border:0;border-top:1px solid var(--ui-borderColor);padding:14px 0;background:transparent;display:grid;gap:10px}
+.workspace-shell .sc-phase>label{max-width:420px}
+.workspace-shell .sc-phase>p{font-size:11px;color:var(--ui-mutedText)}
+.workspace-shell .sc-reminder{display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:1px solid var(--ui-borderColor);padding:8px 0}
+.workspace-shell .sc-reminder small{display:block;color:var(--ui-mutedText);font-size:11px;margin-top:4px}
+.workspace-shell .sc-reminder strong{font-size:13px}
+.workspace-shell .sc-brief textarea{width:100%;min-height:130px;line-height:1.6;font-weight:400;background:transparent;border:0;border-bottom:1px solid var(--ui-borderColor);resize:vertical}
+.workspace-shell .sc-brief a{color:var(--ui-linkText);font-weight:600}
