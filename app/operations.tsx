@@ -415,6 +415,27 @@ export function Operations({ section, onReview }: any) {
         ? String(a.date || "9999").localeCompare(String(b.date || "9999"))
         : String(b.updated || "").localeCompare(String(a.updated || "")),
   );
+  if (kind === "content") return (
+    <section className="social-planner" aria-label="Social Planner">
+      <div className="social-toolbar">
+        <button className="primary" onClick={() => E({kind,title:"",status:"Planned",owner:user().name,tasks:[],shots:[],versions:[]})}>＋ New post</button>
+        <input placeholder="Search posts" aria-label="Search records" value={q} onChange={e=>Q(e.target.value)}/>
+        <LocationSelect value={loc} onChange={L}/>
+        <select aria-label="Sort records" value={sort} onChange={e=>Sort(e.target.value)}><option>Newest</option><option>Name</option><option>Date</option></select>
+      </div>
+      <div className="social-list">
+        <div className="social-list-head" aria-hidden="true"><span>Post / campaign</span><span>Publish date</span><span>Status</span><span>Owner</span><span>Actions</span></div>
+        {rows.map((r:any)=><article className="social-row" data-select-id={r.id} key={r.id}>
+          <div className="social-title"><button type="button" onClick={()=>P(r)}>{r.title}</button><small>{r.dealership||"Group-wide"}{r.demo?" · Demo":""}{r.channels?.length?" · "+r.channels.join(", "):""}</small>{r.notes&&<p>{r.notes.slice(0,170)}</p>}</div>
+          <time>{r.date||"Not set"}</time><span className="social-status">{r.status||"Unspecified"}</span><span>{r.owner||"Unassigned"}</span>
+          <div className="social-row-actions"><button type="button" onClick={()=>E(r)}>Edit</button><button type="button" onClick={()=>P(r)}>Open</button><button type="button" onClick={()=>{if(confirm("Archive this local record?")) saveRecord({...r,archived:true})}}>Archive</button></div>
+        </article>)}
+        {!rows.length&&<p className="social-empty">No matching posts. Create one to get started.</p>}
+      </div>
+      {edit&&<RecordEditor record={edit} onClose={()=>E(null)}/>}
+      {picked&&<ProjectDetails record={s.records.find((r:any)=>r.id===picked.id)} onClose={()=>P(null)} onReview={onReview}/>}
+    </section>
+  );
   return (
     <>
       <div className="ops-toolbar">

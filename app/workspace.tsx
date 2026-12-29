@@ -94,17 +94,13 @@ const stages = [
 ];
 const nav = [
   ["Overview", LayoutDashboard],
-  ["Quick Ideas", Lightbulb],
   ["Campaigns", FolderOpen],
   ["Content Calendar", CalendarDays],
-  ["Video production", Image],
-  ["Shot lists", Image],
-  ["Media Vault", Image],
   ["Tasks", CheckCheck],
+  ["Quick Ideas", Lightbulb],
+  ["Media Vault", Image],
   ["Video review", CheckCheck],
-  ["Review Queue", CheckCheck],
   ["Social planner", CalendarDays],
-  ["Ideas library", Lightbulb],
   ["Dealerships", Building2],
   ["Past Events", Archive],
   ["Templates", Image],
@@ -362,6 +358,8 @@ export default function Workspace() {
     if (!edit) setDraftMedia([]);
   }, [edit]);
   function go(p: string) {
+    if (["Review Queue", "Video production", "Shot lists"].includes(p)) p = "Video review";
+    if (["Ideas library","Brainstorming"].includes(p)) p = "Quick Ideas";
     if (p === "Messenger") setChatOpen(false);
     setView(p === "Media Vault" ? "Grid" : "Cards");
     setPage(p);
@@ -622,13 +620,13 @@ export default function Workspace() {
                 "Overview",
                 "Quick Ideas",
                 "Campaigns",
-                "Video review",
+                "Content Calendar",
                 "Tasks",
               ].includes(n),
             )
             .map(([n, I]) => (
               <button
-                className={page === n ? "selected" : ""}
+                className={page === n || (n === "Content Calendar" && page === "Social planner") ? "selected" : ""}
                 onClick={() => go(n)}
                 title={sectionGuide[n]?.summary || n}
                 data-help={sectionGuide[n]?.summary}
@@ -643,7 +641,7 @@ export default function Workspace() {
                       : n === "Content Calendar"
                         ? "Calendar"
                         : n === "Quick Ideas"
-                          ? "Brainstorm"
+                          ? "Ideas Library / Brainstorm"
                           : n}
                 </span>
                 {n === "Quick Ideas" && unreadIdeas().length > 0 && (
@@ -654,40 +652,9 @@ export default function Workspace() {
                 )}
               </button>
             ))}
-          <details className="nav-group" key="Create">
-            <summary>Planning</summary>
-            {nav
-              .filter(([n]) =>
-                ["Content Calendar", "Video production", "Shot lists", "Social planner", "Ideas library", "Review Queue"].includes(n),
-              )
-              .map(([n, I]) => (
-                <button
-                  className={page === n ? "selected" : ""}
-                  onClick={() => go(n)}
-                  title={sectionGuide[n]?.summary || n}
-                  data-help={sectionGuide[n]?.summary}
-                  key={n}
-                >
-                  <I size={16} />
-                  <span>
-                    {n === "Media Vault"
-                      ? "Assets"
-                      : n === "Overview"
-                        ? "Home"
-                        : n === "Content Calendar"
-                          ? "Calendar"
-                          : n === "Video production"
-                            ? "Production"
-                            : n}
-                  </span>
-                  {n === "Quick Ideas" && unreadIdeas().length > 0 && (
-                    <span className="count">{unreadIdeas().length}</span>
-                  )}
-                  {n === "Review Queue" && review.length > 0 && (
-                    <span className="count">{review.length}</span>
-                  )}
-                </button>
-              ))}
+          <details className="nav-group production-nav" key="Production" open>
+            <summary>Production</summary>
+            <button className={page === "Video review" ? "selected" : ""} onClick={() => go("Video review")} title="Video Review"><CheckCheck size={16}/><span>Video Review</span>{review.length > 0 && <span className="count">{review.length}</span>}</button>
           </details>
           <details className="nav-group" key="Organization">
             <summary>More</summary>
@@ -826,7 +793,7 @@ export default function Workspace() {
                 ? "Home"
                 : page === "Media Vault" || page === "Dealerships"
                   ? "Assets"
-                  : page}
+                  : page === "Social planner" ? "Calendar / Social Planner" : page === "Content Calendar" ? "Calendar" : page === "Video review" ? "Production / Video Review" : page === "Quick Ideas" ? "Ideas Library / Brainstorm" : page}
             </span>
           </nav>
           <div className="header-right" data-tour="shortcuts">
@@ -940,7 +907,7 @@ export default function Workspace() {
                   ? user().name + "’s Dashboard"
                   : page === "Media Vault"
                     ? "Assets"
-                    : page}
+                    : ["Content Calendar","Social planner"].includes(page) ? "Calendar" : page === "Video review" ? "Video Review" : page === "Quick Ideas" ? "Ideas Library / Brainstorm" : page}
               </h1>
               <p>
                 {page === "Overview"
@@ -1019,9 +986,9 @@ export default function Workspace() {
               </button>
             )}
           </div>
-          <div role="status" style={{padding:"10px 14px",margin:"0 0 12px",border:"1px solid #ad7444",borderRadius:"8px",fontSize:"13px"}}><strong>PRIVATE PREVIEW</strong> · Review the new navigation and campaign plan; production saves are disabled in this build. Video Review remains available to inspect.</div>
+          <div className="staging-status" role="status"><strong>Private preview</strong><span>Read-only · live workspace unchanged</span></div>
           {toast && (
-            <div className="toast" role="status">
+            <div className={toast.includes("Private preview:") ? "staging-feedback" : "toast"} role="status">
               {toast}
               <button onClick={() => setToast("")}>
                 <X size={16} />
@@ -1040,8 +1007,13 @@ export default function Workspace() {
           {loading && <p>Loading your workspace…</p>}
           {page === "Overview" && (
             <>
-              <SharedCampaignBoard stores={stores} onOpen={open} overview readOnlyPreview />
-              <details className="sc-existing-tools"><summary>More dashboard tools</summary>
+              <div className="home-quick-summary" aria-label="Today at a glance">
+                <button onClick={()=>go("Tasks")}><strong>{due.length}</strong><span>Open dated tasks</span></button>
+                <button onClick={()=>go("Video review")}><strong>{review.length}</strong><span>Awaiting review</span></button>
+                <button onClick={()=>go("Content Calendar")}><span className="home-calendar-label">Calendar</span><span>Schedule & social</span></button>
+              </div>
+              <SharedCampaignBoard stores={stores} onOpen={open} overview readOnlyPreview onAll={()=>go("Campaigns")} onHistory={()=>go("Past Events")} />
+              <details className="sc-existing-tools"><summary>Additional workspace tools</summary>
               <section className="hero">
                 <div>
                   <div className="eyebrow">YOUR SHARED MARKETING STUDIO</div>
@@ -1536,6 +1508,7 @@ export default function Workspace() {
             </>
           )}
           {page === "Campaigns" && <SharedCampaignBoard stores={stores} onOpen={open} readOnlyPreview />}
+          {["Content Calendar", "Social planner"].includes(page) && <nav className="calendar-tabs" aria-label="Calendar sections"><button type="button" aria-current={page === "Content Calendar" ? "page" : undefined} onClick={()=>go("Content Calendar")}>Schedule</button><button type="button" aria-current={page === "Social planner" ? "page" : undefined} onClick={()=>go("Social planner")}>Social Planner</button></nav>}
           {[
             "Video production",
             "Social planner",
@@ -1544,9 +1517,11 @@ export default function Workspace() {
             <Operations section={page} onReview={reviewVideo} />
           )}
           <QuickIdeas active={page === "Quick Ideas"} />
+          {page === "Quick Ideas" && active.some((r:any)=>r.kind==="idea") && <details className="legacy-ideas"><summary>Earlier ideas</summary><Operations section="Ideas library" onReview={reviewVideo}/></details>}
           {page === "Content Calendar" && (
             <PlanningCalendar
               onOpen={(r: any) => {
+                if (r.kind === "video") { reviewVideo(r.id); return; }
                 go(
                   r.kind === "project"
                     ? "Campaigns"
@@ -1568,6 +1543,7 @@ export default function Workspace() {
             <VideoReview
               key={reviewId + (sessionStorage.getItem("wam-seek") || "")}
               initial={reviewId}
+              onOpenRecord={open}
             />
           )}
           {page === "Reports" && <Reports />}

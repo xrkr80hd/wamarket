@@ -44,9 +44,10 @@ function shortTime(t: number): string {
 }
 import { timecode, reviewPlaybackURL, publicDriveEmbedURL } from "../lib/drive-review.js";
 export { timecode };
-export default function VideoReview({ initial }: any) {
+export default function VideoReview({ initial, onOpenRecord }: any) {
   const s = useWorkspace(),
     videos = s.records.filter((r: any) => r.kind === "video" && !r.archived),
+    pending = s.records.filter((r:any)=>!r.archived && r.status==="Review"),
     [id, ID] = useState(initial || videos[0]?.id || ""),
     [version, V] = useState(() => {
       try {
@@ -477,6 +478,10 @@ export default function VideoReview({ initial }: any) {
   );
   return (
     <>
+      <details className="review-inbox" open={pending.length > 0 || undefined}>
+        <summary>Awaiting review <span>{pending.length}</span></summary>
+        {pending.length ? pending.map((r:any)=><div className="review-inbox-row" key={r.id}><div><strong>{r.title}</strong><small>{r.kind} · {r.dealership||"Group-wide"} · {r.owner||"Unassigned"}</small></div><button type="button" onClick={()=>{if(r.kind==="video"){ID(r.id);V("");N(0)}else onOpenRecord?.(r)}}>{r.kind==="video"?"Review video":"Open record"}</button></div>) : <p>No items currently awaiting review.</p>}
+      </details>
       <div className="ops-toolbar">
         <select
           aria-label="Select video"

@@ -1,4 +1,5 @@
 import TeamStatus from "./team-status";
+import {ChevronLeft, ChevronRight} from "lucide-react";
 import { useState } from "react";
 import { useWorkspace, RecordEditor, LocationSelect } from "./operations";
 import {
@@ -104,9 +105,13 @@ export function PlanningCalendar({ onOpen }: any = {}) {
   }
   function shift(n: number) {
     const d = new Date(dt);
-    view === "Month"
-      ? d.setMonth(d.getMonth() + n)
-      : d.setDate(d.getDate() + n * 7);
+    if (view === "Week") d.setDate(d.getDate() + n * 7);
+    else {
+      const day = d.getDate();
+      d.setDate(1);
+      d.setMonth(d.getMonth() + n);
+      d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth()+1, 0).getDate()));
+    }
     D(str(d));
   }
   function reschedule(id: string, target: string) {
@@ -123,7 +128,8 @@ export function PlanningCalendar({ onOpen }: any = {}) {
   }
   return (
     <>
-      <div className="ops-toolbar calendar-toolbar">
+      <div className="calendar-toolbar" aria-label="Calendar controls">
+        <div className="calendar-actions">
         <button
           className="primary"
           onClick={() =>
@@ -144,6 +150,8 @@ export function PlanningCalendar({ onOpen }: any = {}) {
         >
           ＋ My event
         </button>
+        </div>
+        <div className="calendar-navigation" role="group" aria-label="Calendar navigation">
         <select
           aria-label="Calendar view"
           value={view}
@@ -153,18 +161,16 @@ export function PlanningCalendar({ onOpen }: any = {}) {
             <option key={x}>{x}</option>
           ))}
         </select>
-        <button onClick={() => shift(-1)} aria-label="Previous period">
-          ←
-        </button>
+        <button type="button" className="calendar-arrow" onClick={() => shift(-1)} aria-label="Previous period"><ChevronLeft size={18} aria-hidden="true" /></button>
         <input
           type="date"
           aria-label="Calendar date"
           value={date}
-          onChange={(e) => D(e.target.value)}
+          onChange={(e) => {if(e.target.value) D(e.target.value)}}
         />
-        <button onClick={() => shift(1)} aria-label="Next period">
-          →
-        </button>
+        <button type="button" className="calendar-arrow" onClick={() => shift(1)} aria-label="Next period"><ChevronRight size={18} aria-hidden="true" /></button>
+        </div>
+        <div className="calendar-filters">
         <LocationSelect value={loc} onChange={L} />
         <select
           aria-label="Calendar assignee"
@@ -176,6 +182,7 @@ export function PlanningCalendar({ onOpen }: any = {}) {
             <option key={p.id}>{p.name}</option>
           ))}
         </select>
+        </div>
       </div>
       <div className="calendar-layers" role="group" aria-label="Calendar layers">
         <label className="layer-business">
@@ -196,7 +203,7 @@ export function PlanningCalendar({ onOpen }: any = {}) {
         </label>
       </div>
       <h2 className="calendar-period-title">
-        {dt.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+        {view === "Week" && days.length ? `${days[0].toLocaleDateString("en-US",{month:"short",day:"numeric"})} – ${days[6].toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}` : dt.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
       </h2>
       <p className="calendar-help">
         Tap an empty day to plan content. Tap a day or item for a quick
